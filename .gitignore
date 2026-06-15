@@ -1,0 +1,15 @@
+# Node.js dan database lokal
+backend/node_modules/
+backend/database.sqlite
+
+# File OS dan IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Folder hasil build
+**/build/
+.gradle/
+.dart_tool/
+
