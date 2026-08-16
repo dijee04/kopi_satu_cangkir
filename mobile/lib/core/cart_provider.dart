@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 class CartItem {
   final Map<String, dynamic> product;
   final String size;
+  final String sugarLevel;
+  final String iceLevel;
   final List<String> addOns;
   int quantity;
   final String note;
@@ -10,6 +12,8 @@ class CartItem {
   CartItem({
     required this.product,
     required this.size,
+    this.sugarLevel = '100%',
+    this.iceLevel = 'Normal Ice',
     required this.addOns,
     this.quantity = 1,
     this.note = '',
@@ -38,10 +42,12 @@ class CartProvider extends ChangeNotifier {
   }
 
   void addToCart(CartItem newItem) {
-    // Check if identical item (same product ID, same size, same add-ons) already in cart
+    // Check if identical item (same product ID, size, sugar, ice, add-ons)
     final existingIndex = _items.indexWhere((item) =>
         item.product['id'] == newItem.product['id'] &&
         item.size == newItem.size &&
+        item.sugarLevel == newItem.sugarLevel &&
+        item.iceLevel == newItem.iceLevel &&
         _areListsEqual(item.addOns, newItem.addOns));
 
     if (existingIndex != -1) {

@@ -2,11 +2,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/api_service.dart';
+import '../../core/auth_provider.dart';
 import '../../core/cart_provider.dart';
 import '../../core/constants.dart';
 import 'widgets/product_card.dart';
 import '../cart/cart_screen.dart';
 import '../orders/orders_screen.dart';
+import '../profile/profile_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -99,6 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final cart = Provider.of<CartProvider>(context);
+    final auth = Provider.of<AuthProvider>(context);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF9F9F9),
@@ -135,12 +138,24 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       GestureDetector(
                         onTap: () {
-                          Navigator.push(context, MaterialPageRoute(builder: (_) => const OrdersScreen()));
+                          Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
                         },
                         child: Container(
-                          decoration: BoxDecoration(color: Colors.white.withOpacity(0.12), borderRadius: BorderRadius.circular(12)),
-                          padding: const EdgeInsets.all(10),
-                          child: const Icon(Icons.receipt_long, color: Colors.white, size: 20),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.stars, color: Colors.amber, size: 18),
+                              const SizedBox(width: 6),
+                              Text(
+                                auth.isLoggedIn ? '${auth.userPoints} Poin' : 'Masuk',
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                              ),
+                            ],
+                          ),
                         ),
                       )
                     ],
@@ -285,7 +300,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         )
                       : LayoutBuilder(
                           builder: (context, constraints) {
-                            // Dynamic columns based on screen width
                             int crossAxisCount = constraints.maxWidth > 600 ? 3 : 2;
                             double childAspectRatio = constraints.maxWidth > 400 ? 0.72 : 0.65;
 
@@ -345,6 +359,7 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'Keranjang',
           ),
           const BottomNavigationBarItem(icon: Icon(Icons.receipt_long_outlined), label: 'Pesanan'),
+          const BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Profil'),
         ],
         onTap: (index) {
           setState(() => _currentIndex = index);
@@ -352,6 +367,8 @@ class _HomeScreenState extends State<HomeScreen> {
             Navigator.push(context, MaterialPageRoute(builder: (_) => const CartScreen()));
           } else if (index == 2) {
             Navigator.push(context, MaterialPageRoute(builder: (_) => const OrdersScreen()));
+          } else if (index == 3) {
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
           }
         },
       ),

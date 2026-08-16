@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/api_service.dart';
+import '../../core/auth_provider.dart';
 import '../../core/cart_provider.dart';
 import '../../core/constants.dart';
 
@@ -22,6 +23,7 @@ class _CartScreenState extends State<CartScreen> {
   @override
   Widget build(BuildContext context) {
     final cart = Provider.of<CartProvider>(context);
+    final auth = Provider.of<AuthProvider>(context);
     final currencyFormatter = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
     int total = cart.total;
@@ -91,15 +93,35 @@ class _CartScreenState extends State<CartScreen> {
                   ),
                 ),
 
-                // Outlet Location
+                // Outlet Location & User Status
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text('Outlet Satu Cangkir', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                      SizedBox(height: 2),
-                      Text('Jl. Bendungan Hilir No. 10, Jakarta Pusat', style: TextStyle(color: AppColors.textGrey, fontSize: 12)),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: const [
+                          Text('Outlet Satu Cangkir', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                          SizedBox(height: 2),
+                          Text('Jl. Bendungan Hilir No. 10, Jakarta Pusat', style: TextStyle(color: AppColors.textGrey, fontSize: 12)),
+                        ],
+                      ),
+                      if (auth.isLoggedIn)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.amber.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.stars, color: Colors.amber, size: 14),
+                              const SizedBox(width: 4),
+                              Text('+${(grandTotal / 10000).floor()} Poin', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Colors.brown)),
+                            ],
+                          ),
+                        )
                     ],
                   ),
                 ),
@@ -113,7 +135,9 @@ class _CartScreenState extends State<CartScreen> {
                     separatorBuilder: (_, __) => const SizedBox(height: 16),
                     itemBuilder: (context, index) {
                       final item = cart.items[index];
-                      final addOnsText = item.addOns.isNotEmpty ? ' (${item.addOns.join(', ')})' : '';
+                      final addOnsText = item.addOns.isNotEmpty ? ', ${item.addOns.join(', ')}' : '';
+                      final customText = 'Size: ${item.size} • Sugar: ${item.sugarLevel} • Ice: ${item.iceLevel}$addOnsText';
+
                       return Row(
                         children: [
                           ClipRRect(
@@ -138,9 +162,9 @@ class _CartScreenState extends State<CartScreen> {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 Text(
-                                  'Size: ${item.size}$addOnsText',
-                                  style: const TextStyle(color: AppColors.textGrey, fontSize: 12),
-                                  maxLines: 1,
+                                  customText,
+                                  style: const TextStyle(color: AppColors.textGrey, fontSize: 11),
+                                  maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 const SizedBox(height: 4),
@@ -251,6 +275,8 @@ class _CartScreenState extends State<CartScreen> {
                                             'productId': e.product['id'],
                                             'name': e.product['name'],
                                             'size': e.size,
+                                            'sugarLevel': e.sugarLevel,
+                                            'iceLevel': e.iceLevel,
                                             'addOns': e.addOns,
                                             'qty': e.quantity,
                                             'price': e.totalPrice
@@ -258,10 +284,12 @@ class _CartScreenState extends State<CartScreen> {
                                       .toList();
 
                                   final cartProvider = Provider.of<CartProvider>(context, listen: false);
+                                  final authProvider = Provider.of<AuthProvider>(context, listen: false);
                                   final scaffoldMessenger = ScaffoldMessenger.of(context);
                                   final nav = Navigator.of(context);
 
                                   final success = await api.placeOrder(
+                                    userId: authProvider.user?['id'],
                                     items: orderItems,
                                     total: grandTotal,
                                     orderType: _isDineIn ? 'Dine In' : 'Take Away',
@@ -272,12 +300,18 @@ class _CartScreenState extends State<CartScreen> {
 
                                   if (success) {
                                     cartProvider.clearCart();
+                                    authProvider.refreshProfile(); // Refresh points if logged in
+
                                     if (mounted) {
                                       showDialog(
                                         context: context,
                                         builder: (_) => AlertDialog(
                                           title: const Text('Pesanan Berhasil!'),
-                                          content: const Text('Pesanan Anda telah diterima dan sedang diproses.'),
+                                          content: Text(
+                                            authProvider.isLoggedIn
+                                                ? 'Pesanan Anda diterima! Anda mendapatkan +${(grandTotal / 10000).floor()} Poin Cangkir.'
+                                                : 'Pesanan Anda telah diterima dan sedang diproses.',
+                                          ),
                                           actions: [
                                             TextButton(
                                               onPressed: () {

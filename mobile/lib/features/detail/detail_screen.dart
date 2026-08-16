@@ -15,7 +15,13 @@ class DetailScreen extends StatefulWidget {
 
 class _DetailScreenState extends State<DetailScreen> {
   String _selectedSize = 'M';
+  String _selectedSugar = '100%';
+  String _selectedIce = 'Normal Ice';
+
   final List<String> _sizes = ['S', 'M', 'L'];
+  final List<String> _sugarLevels = ['0%', '50%', '100%', '120%'];
+  final List<String> _iceLevels = ['No Ice', 'Less Ice', 'Normal Ice', 'Extra Ice'];
+
   final Map<String, bool> _addOns = {
     'Extra Espresso': false,
     'Oat Milk': false,
@@ -37,7 +43,7 @@ class _DetailScreenState extends State<DetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Detail', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Kustomisasi Kopi', style: TextStyle(fontWeight: FontWeight.bold)),
         centerTitle: true,
         actions: [
           IconButton(
@@ -111,8 +117,8 @@ class _DetailScreenState extends State<DetailScreen> {
               const SizedBox(height: 24),
 
               // Size Options
-              const Text('Pilih Ukuran', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 12),
+              const Text('Pilih Ukuran (Size)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 10),
               Row(
                 children: _sizes.map((size) {
                   final isSelected = size == _selectedSize;
@@ -143,7 +149,71 @@ class _DetailScreenState extends State<DetailScreen> {
                   );
                 }).toList(),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
+
+              // Sugar Level Options
+              const Text('Tingkat Kemanisan (Sugar Level)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 10),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: _sugarLevels.map((sugar) {
+                    final isSelected = sugar == _selectedSugar;
+                    return GestureDetector(
+                      onTap: () => setState(() => _selectedSugar = sugar),
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: isSelected ? AppColors.primary : Colors.grey[200],
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          sugar,
+                          style: TextStyle(
+                            color: isSelected ? Colors.white : AppColors.textMain,
+                            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // Ice Level Options
+              const Text('Tingkat Es (Ice Level)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 10),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: _iceLevels.map((ice) {
+                    final isSelected = ice == _selectedIce;
+                    return GestureDetector(
+                      onTap: () => setState(() => _selectedIce = ice),
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: isSelected ? AppColors.primary : Colors.grey[200],
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          ice,
+                          style: TextStyle(
+                            color: isSelected ? Colors.white : AppColors.textMain,
+                            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+              const SizedBox(height: 20),
 
               // Add-ons
               const Text('Ekstra Tambahan (+Rp 5.000)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
@@ -161,7 +231,7 @@ class _DetailScreenState extends State<DetailScreen> {
                   },
                 );
               }),
-              const SizedBox(height: 80), // Padding bottom for floating action bar
+              const SizedBox(height: 80),
             ],
           ),
         ),
@@ -186,7 +256,7 @@ class _DetailScreenState extends State<DetailScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Harga', style: TextStyle(color: AppColors.textGrey, fontSize: 12)),
+                  const Text('Total Harga', style: TextStyle(color: AppColors.textGrey, fontSize: 12)),
                   Text(
                     currencyFormatter.format(_calculatedPrice),
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.primary),
@@ -206,12 +276,14 @@ class _DetailScreenState extends State<DetailScreen> {
                     cart.addToCart(CartItem(
                       product: widget.product,
                       size: _selectedSize,
+                      sugarLevel: _selectedSugar,
+                      iceLevel: _selectedIce,
                       addOns: selectedAddons,
                     ));
 
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('${widget.product['name']} berhasil ditambahkan ke keranjang!'),
+                        content: Text('${widget.product['name']} (Sugar: $_selectedSugar, Ice: $_selectedIce) ditambahkan ke keranjang!'),
                         behavior: SnackBarBehavior.floating,
                       ),
                     );
