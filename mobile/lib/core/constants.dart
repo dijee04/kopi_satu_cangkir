@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 class AppColors {
@@ -10,5 +11,5 @@ class AppColors {
   static const Color white = Colors.white;
 }
 
-const String kBaseUrl = 'http://10.0.2.2:3001/api'; // Android Emulator localhost
-// Use 'http://localhost:3001/api' for iOS Simulator or Web
+final String kBaseUrl = kIsWeb ? 'http://localhost:3001/api' : 'http://10.0.2.2:3001/api';
+

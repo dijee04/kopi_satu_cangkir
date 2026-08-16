@@ -7,7 +7,7 @@ class ApiService {
     try {
       final response = await http.get(Uri.parse('$kBaseUrl/categories'));
       if (response.statusCode == 200) {
-        return json.decode(response.body)['data'];
+        return json.decode(response.body)['data'] ?? [];
       }
       return [];
     } catch (e) {
@@ -16,15 +16,24 @@ class ApiService {
     }
   }
 
-  Future<List<dynamic>> getProducts({String? categoryId}) async {
+  Future<List<dynamic>> getProducts({String? categoryId, String? search}) async {
     try {
-      String url = '$kBaseUrl/products';
-      if (categoryId != null) {
-        url += '?categoryId=$categoryId';
+      final queryParams = <String>[];
+      if (categoryId != null && categoryId != '1') {
+        queryParams.add('categoryId=${Uri.encodeComponent(categoryId)}');
       }
+      if (search != null && search.trim().isNotEmpty) {
+        queryParams.add('search=${Uri.encodeComponent(search.trim())}');
+      }
+
+      String url = '$kBaseUrl/products';
+      if (queryParams.isNotEmpty) {
+        url += '?${queryParams.join('&')}';
+      }
+
       final response = await http.get(Uri.parse(url));
       if (response.statusCode == 200) {
-        return json.decode(response.body)['data'];
+        return json.decode(response.body)['data'] ?? [];
       }
       return [];
     } catch (e) {
@@ -39,26 +48,46 @@ class ApiService {
       if (response.statusCode == 200) {
         return json.decode(response.body)['data'];
       }
-      throw Exception('Product not found');
+      throw Exception('Produk tidak ditemukan');
     } catch (e) {
-      throw Exception('Error fetching detail: $e');
+      throw Exception('Gagal mengambil detail produk: $e');
     }
   }
 
-  Future<bool> placeOrder(List<Map<String, dynamic>> items, int total) async {
+  Future<bool> placeOrder({
+    required List<Map<String, dynamic>> items,
+    required int total,
+    String orderType = 'Dine In',
+    String paymentMethod = 'QRIS',
+  }) async {
     try {
       final response = await http.post(
         Uri.parse('$kBaseUrl/orders'),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({
-          'items': json.encode(items), // Double encode internal structure or specific protocol
-          'total': total
+          'items': json.encode(items),
+          'total': total,
+          'orderType': orderType,
+          'paymentMethod': paymentMethod,
         }),
       );
       return response.statusCode == 200;
     } catch (e) {
       print('Error placing order: $e');
       return false;
+    }
+  }
+
+  Future<List<dynamic>> getOrders() async {
+    try {
+      final response = await http.get(Uri.parse('$kBaseUrl/orders'));
+      if (response.statusCode == 200) {
+        return json.decode(response.body)['data'] ?? [];
+      }
+      return [];
+    } catch (e) {
+      print('Error fetching orders: $e');
+      return [];
     }
   }
 }

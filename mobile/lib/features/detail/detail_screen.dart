@@ -19,158 +19,215 @@ class _DetailScreenState extends State<DetailScreen> {
   final Map<String, bool> _addOns = {
     'Extra Espresso': false,
     'Oat Milk': false,
-    'Almond Milk': false,
-  }; // Mock options
+  };
+
+  int get _calculatedPrice {
+    int base = (widget.product['price'] as num).toInt();
+    int sizePrice = 0;
+    if (_selectedSize == 'M') sizePrice = 3000;
+    if (_selectedSize == 'L') sizePrice = 6000;
+
+    int addOnPrice = _addOns.values.where((selected) => selected).length * 5000;
+    return base + sizePrice + addOnPrice;
+  }
 
   @override
   Widget build(BuildContext context) {
     final currencyFormatter = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
-
-    // Calculate total price based on selection
-    int totalPrice = widget.product['price'];
-    // Add logic for size price if needed
-    // Add logic for add-ons
-    int addOnPrice = _addOns.values.where((e) => e).length * 5000;
-    totalPrice += addOnPrice;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Detail', style: TextStyle(fontWeight: FontWeight.bold)),
         centerTitle: true,
         actions: [
-          IconButton(onPressed: () {}, icon: const Icon(Icons.favorite_border))
+          IconButton(
+            icon: const Icon(Icons.favorite_border),
+            onPressed: () {},
+          )
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Image
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Image.network(
-                widget.product['image'] ?? 'https://via.placeholder.com/300',
-                height: 250,
-                width: double.infinity,
-                fit: BoxFit.cover,
-              ),
-            ),
-            const SizedBox(height: 24),
-            // Title & Rating
-            Text(widget.product['name'], style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                const Icon(Icons.star, color: AppColors.star, size: 20),
-                const SizedBox(width: 4),
-                Text('${widget.product['rating']} (${widget.product['reviews']})', style: const TextStyle(fontWeight: FontWeight.bold)),
-                const Spacer(),
-                const Icon(Icons.coffee, color: AppColors.primary),
-                const SizedBox(width: 4),
-                const Text('Bean'),
-                const SizedBox(width: 16),
-                const Icon(Icons.local_shipping, color: AppColors.primary),
-                const SizedBox(width: 4),
-                const Text('Milk'),
-              ],
-            ),
-            const Divider(height: 32),
-            // Description
-            const Text('Description', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Text(widget.product['description'] ?? 'No description.', style: const TextStyle(color: Colors.grey)),
-            const SizedBox(height: 24),
-            // Size
-            const Text('Size', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: _sizes.map((size) {
-                final isSelected = size == _selectedSize;
-                return Expanded(
-                  child: GestureDetector(
-                    onTap: () => setState(() => _selectedSize = size),
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      decoration: BoxDecoration(
-                        color: isSelected ? AppColors.secondary.withOpacity(0.3) : Colors.white,
-                        border: Border.all(color: isSelected ? AppColors.primary : Colors.grey[300]!),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(size, style: TextStyle(
-                        color: isSelected ? AppColors.primary : Colors.black,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal
-                      )),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Product Image
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: AspectRatio(
+                  aspectRatio: 1.5,
+                  child: Image.network(
+                    widget.product['image'] ?? '',
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: Colors.grey[200],
+                      child: const Icon(Icons.coffee, size: 64, color: Colors.grey),
                     ),
                   ),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // Title & Rating
+              Text(
+                widget.product['name'] ?? '',
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textMain),
+              ),
+              const SizedBox(height: 4),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    widget.product['type'] ?? 'Coffee',
+                    style: const TextStyle(color: AppColors.textGrey, fontSize: 14),
+                  ),
+                  Row(
+                    children: [
+                      const Icon(Icons.star, color: AppColors.star, size: 18),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${widget.product['rating'] ?? 4.8}',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      ),
+                      Text(
+                        ' (${widget.product['reviews'] ?? 100})',
+                        style: const TextStyle(color: AppColors.textGrey, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const Divider(height: 32),
+
+              // Description
+              const Text('Deskripsi', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Text(
+                widget.product['description'] ?? 'Kopi nikmat kualitas terbaik disajikan untuk menyegarkan hari Anda.',
+                style: const TextStyle(color: AppColors.textGrey, height: 1.5),
+              ),
+              const SizedBox(height: 24),
+
+              // Size Options
+              const Text('Pilih Ukuran', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              Row(
+                children: _sizes.map((size) {
+                  final isSelected = size == _selectedSize;
+                  return Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() => _selectedSize = size),
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 8),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
+                          color: isSelected ? AppColors.secondary.withOpacity(0.4) : Colors.white,
+                          border: Border.all(
+                            color: isSelected ? AppColors.primary : Colors.grey[300]!,
+                            width: isSelected ? 1.5 : 1,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          size,
+                          style: TextStyle(
+                            color: isSelected ? AppColors.primary : AppColors.textMain,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 24),
+
+              // Add-ons
+              const Text('Ekstra Tambahan (+Rp 5.000)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              ..._addOns.keys.map((addon) {
+                return CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(addon, style: const TextStyle(fontWeight: FontWeight.w500)),
+                  value: _addOns[addon],
+                  activeColor: AppColors.primary,
+                  onChanged: (val) {
+                    setState(() {
+                      _addOns[addon] = val ?? false;
+                    });
+                  },
                 );
-              }).toList(),
-            ),
-             const SizedBox(height: 24),
-             // Add Ons (Simple Checkbox list)
-             const Text('Add-ons', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-             ..._addOns.keys.map((key) {
-               return CheckboxListTile(
-                 title: Text(key),
-                 subtitle: const Text('+ Rp 5.000'),
-                 value: _addOns[key],
-                 onChanged: (val) {
-                   setState(() {
-                     _addOns[key] = val!;
-                   });
-                 },
-                 activeColor: AppColors.primary,
-                 contentPadding: EdgeInsets.zero,
-                 controlAffinity: ListTileControlAffinity.leading,
-               );
-             }).toList(),
-          ],
+              }),
+              const SizedBox(height: 80), // Padding bottom for floating action bar
+            ],
+          ),
         ),
       ),
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.all(24),
+      bottomSheet: Container(
+        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, -5))]
-        ),
-        child: Row(
-          children: [
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Price', style: TextStyle(color: Colors.grey)),
-                Text(currencyFormatter.format(totalPrice), style: const TextStyle(color: AppColors.primary, fontSize: 18, fontWeight: FontWeight.bold)),
-              ],
-            ),
-            const SizedBox(width: 24),
-            Expanded(
-              child: ElevatedButton(
-                onPressed: () {
-                  final cartItem = CartItem(
-                    product: widget.product,
-                    size: _selectedSize,
-                    addOns: _addOns.entries.where((e) => e.value).map((e) => e.key).toList(),
-                    quantity: 1,
-                  );
-                  Provider.of<CartProvider>(context, listen: false).addToCart(cartItem);
-                  Navigator.pop(context); // Go back home
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Added to Cart!')));
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                ),
-                child: const Text('Add to Cart', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 16,
+              offset: const Offset(0, -4),
             )
           ],
+        ),
+        child: SafeArea(
+          child: Row(
+            children: [
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Harga', style: TextStyle(color: AppColors.textGrey, fontSize: 12)),
+                  Text(
+                    currencyFormatter.format(_calculatedPrice),
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.primary),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 24),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () {
+                    final selectedAddons = _addOns.entries
+                        .where((e) => e.value)
+                        .map((e) => e.key)
+                        .toList();
+
+                    final cart = Provider.of<CartProvider>(context, listen: false);
+                    cart.addToCart(CartItem(
+                      product: widget.product,
+                      size: _selectedSize,
+                      addOns: selectedAddons,
+                    ));
+
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('${widget.product['name']} berhasil ditambahkan ke keranjang!'),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                    Navigator.pop(context);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                  child: const Text('Tambah ke Keranjang', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
