@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 import '../../core/api_service.dart';
 import '../../core/auth_provider.dart';
 import '../../core/cart_provider.dart';
+import '../../core/outlet_provider.dart';
 import '../../core/constants.dart';
 import 'widgets/product_card.dart';
+import 'widgets/outlet_picker_modal.dart';
 import '../cart/cart_screen.dart';
 import '../orders/orders_screen.dart';
 import '../profile/profile_screen.dart';
@@ -102,6 +104,8 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final cart = Provider.of<CartProvider>(context);
     final auth = Provider.of<AuthProvider>(context);
+    final outletProvider = Provider.of<OutletProvider>(context);
+    final currentOutlet = outletProvider.selectedOutlet;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF9F9F9),
@@ -124,17 +128,31 @@ class _HomeScreenState extends State<HomeScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Lokasi Outlet', style: TextStyle(color: Colors.grey, fontSize: 12)),
-                          Row(
-                            children: const [
-                              Text('Jakarta, Indonesia', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
-                              Icon(Icons.keyboard_arrow_down, color: Colors.white, size: 16)
-                            ],
-                          ),
-                        ],
+                      GestureDetector(
+                        onTap: () {
+                          showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (_) => const OutletPickerModal(),
+                          );
+                        },
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Lokasi Kedai Kopi', style: TextStyle(color: Colors.grey, fontSize: 11)),
+                            Row(
+                              children: [
+                                Text(
+                                  currentOutlet?['name'] ?? 'Outlet Bendungan Hilir',
+                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                                ),
+                                const SizedBox(width: 4),
+                                const Icon(Icons.keyboard_arrow_down, color: Colors.white, size: 16)
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                       GestureDetector(
                         onTap: () {

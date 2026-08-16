@@ -5,6 +5,7 @@ import '../../core/api_service.dart';
 import '../../core/auth_provider.dart';
 import '../../core/cart_provider.dart';
 import '../../core/constants.dart';
+import '../orders/order_tracking_screen.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -288,7 +289,7 @@ class _CartScreenState extends State<CartScreen> {
                                   final scaffoldMessenger = ScaffoldMessenger.of(context);
                                   final nav = Navigator.of(context);
 
-                                  final success = await api.placeOrder(
+                                  final result = await api.placeOrder(
                                     userId: authProvider.user?['id'],
                                     items: orderItems,
                                     total: grandTotal,
@@ -298,9 +299,10 @@ class _CartScreenState extends State<CartScreen> {
 
                                   if (mounted) setState(() => _isProcessing = false);
 
-                                  if (success) {
+                                  if (result['success'] == true) {
+                                    final int orderId = result['orderId'] ?? 0;
                                     cartProvider.clearCart();
-                                    authProvider.refreshProfile(); // Refresh points if logged in
+                                    authProvider.refreshProfile();
 
                                     if (mounted) {
                                       showDialog(
@@ -309,15 +311,23 @@ class _CartScreenState extends State<CartScreen> {
                                           title: const Text('Pesanan Berhasil!'),
                                           content: Text(
                                             authProvider.isLoggedIn
-                                                ? 'Pesanan Anda diterima! Anda mendapatkan +${(grandTotal / 10000).floor()} Poin Cangkir.'
-                                                : 'Pesanan Anda telah diterima dan sedang diproses.',
+                                                ? 'Pesanan #${orderId} diterima! Anda mendapatkan +${(grandTotal / 10000).floor()} Poin Cangkir.'
+                                                : 'Pesanan #${orderId} telah diterima dan sedang diproses.',
                                           ),
                                           actions: [
                                             TextButton(
                                               onPressed: () {
                                                 nav.pop();
+                                                if (orderId > 0) {
+                                                  Navigator.push(
+                                                    context,
+                                                    MaterialPageRoute(
+                                                      builder: (_) => OrderTrackingScreen(orderId: orderId),
+                                                    ),
+                                                  );
+                                                }
                                               },
-                                              child: const Text('OK'),
+                                              child: const Text('Lacak Pesanan Live'),
                                             )
                                           ],
                                         ),
@@ -325,7 +335,7 @@ class _CartScreenState extends State<CartScreen> {
                                     }
                                   } else {
                                     scaffoldMessenger.showSnackBar(
-                                      const SnackBar(content: Text('Gagal membuat pesanan, silakan coba lagi.')),
+                                      SnackBar(content: Text(result['message'] ?? 'Gagal membuat pesanan, silakan coba lagi.')),
                                     );
                                   }
                                 },

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../../core/api_service.dart';
 import '../../core/cart_provider.dart';
 import '../../core/constants.dart';
 
@@ -14,6 +15,10 @@ class DetailScreen extends StatefulWidget {
 }
 
 class _DetailScreenState extends State<DetailScreen> {
+  final ApiService _apiService = ApiService();
+  List<dynamic> _aiRecommendations = [];
+  bool _isLoadingRecommendations = true;
+
   String _selectedSize = 'M';
   String _selectedSugar = '100%';
   String _selectedIce = 'Normal Ice';
@@ -26,6 +31,26 @@ class _DetailScreenState extends State<DetailScreen> {
     'Extra Espresso': false,
     'Oat Milk': false,
   };
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchAIRecommendations();
+  }
+
+  Future<void> _fetchAIRecommendations() async {
+    try {
+      final recs = await _apiService.getRecommendations(widget.product['id'] ?? 1);
+      if (mounted) {
+        setState(() {
+          _aiRecommendations = recs;
+          _isLoadingRecommendations = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _isLoadingRecommendations = false);
+    }
+  }
 
   int get _calculatedPrice {
     int base = (widget.product['price'] as num).toInt();
@@ -231,6 +256,110 @@ class _DetailScreenState extends State<DetailScreen> {
                   },
                 );
               }),
+              const SizedBox(height: 24),
+
+              // AI Barista Recommendation Section
+              Row(
+                children: const [
+                  Icon(Icons.auto_awesome, color: Colors.amber, size: 20),
+                  SizedBox(width: 8),
+                  Text('Rekomendasi Barista AI (Pastry Pairing)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                ],
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Pasangan pastry lezat yang paling cocok dinikmati bersama kopi ini',
+                style: TextStyle(color: AppColors.textGrey, fontSize: 12),
+              ),
+              const SizedBox(height: 12),
+
+              _isLoadingRecommendations
+                  ? const Center(child: CircularProgressIndicator())
+                  : Column(
+                      children: _aiRecommendations.map((pastry) {
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.amber.withOpacity(0.05),
+                            border: Border.all(color: Colors.amber.withOpacity(0.3)),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Row(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: Image.network(
+                                  pastry['image'] ?? '',
+                                  width: 60,
+                                  height: 60,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Container(width: 60, height: 60, color: Colors.grey[200]),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: Colors.amber,
+                                            borderRadius: BorderRadius.circular(6),
+                                          ),
+                                          child: Text(
+                                            '${pastry['matchScore'] ?? 95}% Match AI',
+                                            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      pastry['name'],
+                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                    ),
+                                    Text(
+                                      currencyFormatter.format(pastry['price']),
+                                      style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 13),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              ElevatedButton(
+                                onPressed: () {
+                                  final cart = Provider.of<CartProvider>(context, listen: false);
+                                  cart.addToCart(CartItem(
+                                    product: {
+                                      'id': pastry['id'],
+                                      'name': pastry['name'],
+                                      'price': pastry['price'],
+                                      'image': pastry['image'],
+                                    },
+                                    size: 'M',
+                                    addOns: [],
+                                  ));
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('${pastry['name']} berhasil ditambahkan ke keranjang!')),
+                                  );
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                ),
+                                child: const Text('+ Tambah', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              ),
+                            ],
+                          ),
+                        );
+                      }).toList(),
+                    ),
+
               const SizedBox(height: 80),
             ],
           ),

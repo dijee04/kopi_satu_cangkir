@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'core/auth_provider.dart';
 import 'core/cart_provider.dart';
+import 'core/outlet_provider.dart';
 import 'core/constants.dart';
 import 'features/home/home_screen.dart';
 
@@ -19,6 +20,7 @@ class MyApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => CartProvider()),
+        ChangeNotifierProvider(create: (_) => OutletProvider()),
       ],
       child: MaterialApp(
         title: 'Kopi Satu Cangkir',

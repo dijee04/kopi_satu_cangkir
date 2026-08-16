@@ -34,6 +34,16 @@ function initDb() {
             createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
         )`);
 
+        // Outlets Table
+        db.run(`CREATE TABLE IF NOT EXISTS outlets (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            address TEXT NOT NULL,
+            distance REAL NOT NULL,
+            status TEXT DEFAULT 'Buka',
+            openHours TEXT DEFAULT '07:00 - 22:00'
+        )`);
+
         // Categories Table
         db.run(`CREATE TABLE IF NOT EXISTS categories (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -74,18 +84,36 @@ function initDb() {
 }
 
 function seedData() {
+    // Seed Outlets
+    db.get("SELECT count(*) as count FROM outlets", (err, row) => {
+        if (!err && row.count === 0) {
+            console.log("Seeding outlets...");
+            const outlets = [
+                { name: 'Outlet Bendungan Hilir', address: 'Jl. Bendungan Hilir No. 10, Jakarta Pusat', distance: 0.8, status: 'Buka', openHours: '07:00 - 22:00' },
+                { name: 'Outlet HOS Cokroaminoto', address: 'Jl. HOS Cokroaminoto No. 45, Menteng', distance: 1.5, status: 'Buka', openHours: '07:00 - 22:00' },
+                { name: 'Outlet Senopati', address: 'Jl. Senopati No. 88, Kebayoran Baru', distance: 3.2, status: 'Buka', openHours: '08:00 - 23:00' },
+                { name: 'Outlet Gatot Subroto', address: 'Plaza Gatot Subroto Lt. 1, Jakarta Selatan', distance: 4.1, status: 'Buka', openHours: '07:30 - 21:30' }
+            ];
+
+            const insertOutlet = db.prepare(`INSERT INTO outlets (name, address, distance, status, openHours) VALUES (?, ?, ?, ?, ?)`);
+            outlets.forEach(o => {
+                insertOutlet.run(o.name, o.address, o.distance, o.status, o.openHours);
+            });
+            insertOutlet.finalize();
+        }
+    });
+
+    // Seed Products
     db.get("SELECT count(*) as count FROM products", (err, row) => {
         if (err) return console.error(err.message);
         if (row.count === 0) {
             console.log("Seeding initial coffee products...");
 
-            // Categories
             const categories = ['All Coffee', 'Machiato', 'Latte', 'Americano', 'Non-Coffee'];
             categories.forEach(cat => {
                 db.run(`INSERT INTO categories (name) VALUES (?)`, [cat]);
             });
 
-            // Products
             const products = [
                 {
                     name: 'Caffe Mocha',
@@ -174,24 +202,115 @@ function seedData() {
                 insert.run(p.name, p.description, p.price, p.rating, p.reviews, p.image, p.type, p.categoryId);
             });
             insert.finalize();
-            console.log("Seed data created successfully.");
         }
     });
 
-    // Seed default demo user if not exists
+    // Seed Demo User
     db.get("SELECT count(*) as count FROM users", (err, row) => {
         if (!err && row.count === 0) {
             db.run(`INSERT INTO users (name, email, password, points) VALUES (?, ?, ?, ?)`,
                 ['Pelanggan Setia', 'user@kopi.com', '123456', 50]
             );
-            console.log("Default demo user created (user@kopi.com / 123456)");
         }
     });
 }
 
 // API Endpoints
 
-// AUTH: Register
+// GET Outlets
+app.get('/api/outlets', (req, res) => {
+    db.all("SELECT * FROM outlets ORDER BY distance ASC", [], (err, rows) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json({ data: rows });
+    });
+});
+
+// GET AI Recommendations for Pastry Pairing based on Product
+app.get('/api/recommendations', (req, res) => {
+    const { productId } = req.query;
+
+    db.get("SELECT * FROM products WHERE id = ?", [productId || 1], (err, product) => {
+        if (err || !product) {
+            // Fallback pairing
+            return res.json({
+                data: [
+                    { id: 101, name: 'French Butter Croissant', price: 22000, matchScore: 98, image: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?q=80&w=600&auto=format&fit=crop', description: 'Pastry mentega renyah luar lembut dalam' },
+                    { id: 102, name: 'Almond Cinnamon Danish', price: 25000, matchScore: 95, image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?q=80&w=600&auto=format&fit=crop', description: 'Pastry tabur kayu manis & kenari almond' }
+                ]
+            });
+        }
+
+        let recommendations = [];
+        const productName = (product.name || '').toLowerCase();
+
+        if (productName.includes('americano') || productName.includes('panna')) {
+            recommendations = [
+                { id: 103, name: 'Classic Cheese Donut', price: 18000, matchScore: 99, image: 'https://images.unsplash.com/photo-1527515637462-cff94eecc1ac?q=80&w=600&auto=format&fit=crop', description: 'Donut empuk dengan taburan keju melimpah' },
+                { id: 101, name: 'French Butter Croissant', price: 22000, matchScore: 96, image: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?q=80&w=600&auto=format&fit=crop', description: 'Pastry mentega renyah luar lembut dalam' }
+            ];
+        } else if (productName.includes('mocha') || productName.includes('caramel')) {
+            recommendations = [
+                { id: 102, name: 'Almond Cinnamon Danish', price: 25000, matchScore: 98, image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?q=80&w=600&auto=format&fit=crop', description: 'Pastry tabur kayu manis & kenari almond' },
+                { id: 104, name: 'Double Choco Muffin', price: 20000, matchScore: 94, image: 'https://images.unsplash.com/photo-1607958996333-41aef7caefaa?q=80&w=600&auto=format&fit=crop', description: 'Muffin lezat cokelat Belgia kaya rasa' }
+            ];
+        } else {
+            recommendations = [
+                { id: 101, name: 'French Butter Croissant', price: 22000, matchScore: 98, image: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?q=80&w=600&auto=format&fit=crop', description: 'Pastry mentega renyah luar lembut dalam' },
+                { id: 102, name: 'Almond Cinnamon Danish', price: 25000, matchScore: 95, image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?q=80&w=600&auto=format&fit=crop', description: 'Pastry tabur kayu manis & kenari almond' }
+            ];
+        }
+
+        res.json({ data: recommendations, pairedWith: product.name });
+    });
+});
+
+// GET Real-time Order Tracking Status
+app.get('/api/orders/:id/status', (req, res) => {
+    const { id } = req.params;
+
+    db.get("SELECT * FROM orders WHERE id = ?", [id], (err, order) => {
+        if (err || !order) return res.status(404).json({ error: "Pesanan tidak ditemukan." });
+
+        const createdAt = new Date(order.createdAt).getTime();
+        const now = new Date().getTime();
+        const elapsedSec = Math.floor((now - createdAt) / 1000);
+
+        let step = 1;
+        let stepName = 'Pesanan Diterima';
+        let stepDesc = 'Barista telah menerima pesanan Anda dan menyiapkan cangkir.';
+        let estimatedMinutes = 10;
+
+        if (elapsedSec > 15 && elapsedSec <= 45) {
+            step = 2;
+            stepName = 'Sedang Diseduh Barista';
+            stepDesc = 'Espresso sedang diekstrak & susu segar di-steam dengan teliti.';
+            estimatedMinutes = 4;
+        } else if (elapsedSec > 45) {
+            step = 3;
+            stepName = 'Siap Diambil di Konter';
+            stepDesc = 'Pesanan Anda sudah selesai diseduh! Silakan ambil di meja barista.';
+            estimatedMinutes = 0;
+        }
+
+        res.json({
+            data: {
+                orderId: order.id,
+                currentStep: step,
+                stepName: stepName,
+                stepDesc: stepDesc,
+                estimatedMinutes: estimatedMinutes,
+                orderType: order.orderType,
+                paymentMethod: order.paymentMethod,
+                total: order.total,
+                baristaName: 'Barista Budi & Team',
+                outletName: 'Outlet Bendungan Hilir',
+                createdAt: order.createdAt
+            }
+        });
+    });
+});
+
+// AUTH Endpoints
 app.post('/api/auth/register', (req, res) => {
     const { name, email, password } = req.body;
     if (!name || !email || !password) {
@@ -219,7 +338,6 @@ app.post('/api/auth/register', (req, res) => {
     );
 });
 
-// AUTH: Login
 app.post('/api/auth/login', (req, res) => {
     const { email, password } = req.body;
     if (!email || !password) {
@@ -240,7 +358,6 @@ app.post('/api/auth/login', (req, res) => {
     );
 });
 
-// AUTH: Get User Profile
 app.get('/api/users/:id', (req, res) => {
     const { id } = req.params;
     db.get("SELECT id, name, email, points, createdAt FROM users WHERE id = ?", [id], (err, row) => {
@@ -305,7 +422,6 @@ app.post('/api/orders', (req, res) => {
             if (err) return res.status(500).json({ error: err.message });
 
             const orderId = this.lastID;
-            // Calculate earned loyalty points (1 point per Rp 10.000)
             const earnedPoints = Math.floor(total / 10000);
 
             if (uid && earnedPoints > 0) {
@@ -323,7 +439,7 @@ app.post('/api/orders', (req, res) => {
     );
 });
 
-// GET Orders (Optionally filter by userId)
+// GET Orders
 app.get('/api/orders', (req, res) => {
     const { userId } = req.query;
     let query = "SELECT * FROM orders";

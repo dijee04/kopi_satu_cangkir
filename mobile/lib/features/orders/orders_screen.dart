@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/api_service.dart';
 import '../../core/constants.dart';
+import 'order_tracking_screen.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -169,6 +170,29 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                 ),
                               ],
                             ),
+                            const SizedBox(height: 14),
+
+                            // Tracking Action Button
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => OrderTrackingScreen(orderId: order['id']),
+                                    ),
+                                  );
+                                },
+                                icon: const Icon(Icons.coffee_maker, size: 18, color: AppColors.primary),
+                                label: const Text('Lacak Status Barista Real-Time', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 13)),
+                                style: OutlinedButton.styleFrom(
+                                  side: const BorderSide(color: AppColors.primary),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
+                                ),
+                              ),
+                            )
                           ],
                         ),
                       );

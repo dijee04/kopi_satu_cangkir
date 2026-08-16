@@ -3,6 +3,48 @@ import 'package:http/http.dart' as http;
 import 'constants.dart';
 
 class ApiService {
+  // GET Outlets Kedai Kopi
+  Future<List<dynamic>> getOutlets() async {
+    try {
+      final response = await http.get(Uri.parse('$kBaseUrl/outlets'));
+      if (response.statusCode == 200) {
+        return json.decode(response.body)['data'] ?? [];
+      }
+      return [];
+    } catch (e) {
+      print('Error fetching outlets: $e');
+      return [];
+    }
+  }
+
+  // GET AI Recommendations (Pastry Pairing)
+  Future<List<dynamic>> getRecommendations(int productId) async {
+    try {
+      final response = await http.get(Uri.parse('$kBaseUrl/recommendations?productId=$productId'));
+      if (response.statusCode == 200) {
+        return json.decode(response.body)['data'] ?? [];
+      }
+      return [];
+    } catch (e) {
+      print('Error fetching AI recommendations: $e');
+      return [];
+    }
+  }
+
+  // GET Real-time Order Tracking Status
+  Future<Map<String, dynamic>?> getOrderTrackingStatus(int orderId) async {
+    try {
+      final response = await http.get(Uri.parse('$kBaseUrl/orders/$orderId/status'));
+      if (response.statusCode == 200) {
+        return json.decode(response.body)['data'];
+      }
+      return null;
+    } catch (e) {
+      print('Error fetching order status: $e');
+      return null;
+    }
+  }
+
   // AUTH: Login
   Future<Map<String, dynamic>> login(String email, String password) async {
     try {
@@ -109,7 +151,7 @@ class ApiService {
   }
 
   // POST Order
-  Future<bool> placeOrder({
+  Future<Map<String, dynamic>> placeOrder({
     int? userId,
     required List<Map<String, dynamic>> items,
     required int total,
@@ -128,10 +170,19 @@ class ApiService {
           'paymentMethod': paymentMethod,
         }),
       );
-      return response.statusCode == 200;
+
+      final data = json.decode(response.body);
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'orderId': data['orderId'],
+          'message': data['message'],
+        };
+      }
+      return {'success': false, 'message': 'Gagal memproses pesanan.'};
     } catch (e) {
       print('Error placing order: $e');
-      return false;
+      return {'success': false, 'message': 'Gagal terhubung ke server.'};
     }
   }
 
