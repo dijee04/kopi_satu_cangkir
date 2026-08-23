@@ -19,13 +19,26 @@ class ProductCard extends StatelessWidget {
     final currencyFormatter = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     final num priceNum = _parseNum(product['price']);
 
+    void navigateToDetail() {
+      Navigator.push(
+        context,
+        PageRouteBuilder(
+          transitionDuration: const Duration(milliseconds: 280),
+          reverseTransitionDuration: const Duration(milliseconds: 220),
+          pageBuilder: (context, animation, secondaryAnimation) => DetailScreen(product: product),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            final curve = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+            return SlideTransition(
+              position: Tween<Offset>(begin: const Offset(0, 0.06), end: Offset.zero).animate(curve),
+              child: FadeTransition(opacity: curve, child: child),
+            );
+          },
+        ),
+      );
+    }
+
     return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => DetailScreen(product: product)),
-        );
-      },
+      onTap: navigateToDetail,
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
@@ -140,12 +153,7 @@ class ProductCard extends StatelessWidget {
                           shadowColor: AppColors.primary.withOpacity(0.3),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(10),
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(builder: (_) => DetailScreen(product: product)),
-                              );
-                            },
+                            onTap: navigateToDetail,
                             child: const Padding(
                               padding: EdgeInsets.all(6),
                               child: Icon(Icons.add_rounded, color: Colors.white, size: 18),

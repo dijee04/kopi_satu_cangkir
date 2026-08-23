@@ -472,18 +472,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
 
-                  // Horizontal Categories Selector Header
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(20, 14, 20, 4),
-                    child: Text(
-                      'Menu Kopi & Pastry Pilihan',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textMain, letterSpacing: -0.3),
-                    ),
-                  ),
-
+                  // Horizontal Categories Selector Bar
                   Container(
-                    height: 52,
-                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    height: 46,
+                    margin: const EdgeInsets.only(top: 24, bottom: 16),
                     child: ListView.builder(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -495,31 +487,34 @@ class _HomeScreenState extends State<HomeScreen> {
                           onTap: () => _onCategorySelected(cat),
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 200),
-                            margin: const EdgeInsets.only(right: 10),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            margin: const EdgeInsets.only(right: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                             decoration: BoxDecoration(
                               color: isSelected ? AppColors.primary : Colors.white,
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: isSelected ? AppColors.primary : const Color(0xFFECE7E2),
+                                width: 1,
                               ),
                               boxShadow: isSelected
                                   ? [
                                       BoxShadow(
-                                        color: AppColors.primary.withOpacity(0.25),
+                                        color: AppColors.primary.withOpacity(0.22),
                                         blurRadius: 8,
-                                        offset: const Offset(0, 4),
+                                        offset: const Offset(0, 3),
                                       )
                                     ]
                                   : [],
                             ),
-                            child: Text(
-                              cat['name'],
-                              style: TextStyle(
-                                color: isSelected ? Colors.white : AppColors.textMain,
-                                fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                                fontSize: 12.5,
-                                letterSpacing: -0.2,
+                            child: Center(
+                              child: Text(
+                                cat['name'],
+                                style: TextStyle(
+                                  color: isSelected ? Colors.white : AppColors.textMain,
+                                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                                  fontSize: 12.5,
+                                  letterSpacing: -0.2,
+                                ),
                               ),
                             ),
                           ),
@@ -529,149 +524,169 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
 
                   // Product Grid List with KOPI & PASTRY Sections
-                  _isLoading
-                      ? const Padding(
-                          padding: EdgeInsets.all(40),
-                          child: Center(child: CircularProgressIndicator()),
-                        )
-                      : _products.isEmpty
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 320),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) {
+                      return FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: const Offset(0, 0.04),
+                            end: Offset.zero,
+                          ).animate(animation),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: KeyedSubtree(
+                      key: ValueKey<String>('grid-$_selectedCategory-$_isLoading'),
+                      child: _isLoading
                           ? const Padding(
                               padding: EdgeInsets.all(40),
-                              child: Center(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(Icons.search_off, size: 48, color: AppColors.textGrey),
-                                    SizedBox(height: 12),
-                                    Text('Produk tidak ditemukan', style: TextStyle(color: AppColors.textGrey)),
-                                  ],
-                                ),
-                              ),
+                              child: Center(child: CircularProgressIndicator()),
                             )
-                          : Builder(
-                              builder: (context) {
-                                final isAllSelected = _selectedCategory == 'Favorit Semua Orang' || _selectedCategoryId == '1' || _selectedCategoryId == null;
-                                final coffeeProducts = _products.where((p) {
-                                  final catId = p['categoryId']?.toString();
-                                  return catId != '6' && p['type'] != 'Fresh Baked';
-                                }).toList();
-
-                                final pastryProducts = _products.where((p) {
-                                  final catId = p['categoryId']?.toString();
-                                  return catId == '6' || p['type'] == 'Fresh Baked';
-                                }).toList();
-
-                                return Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                                  child: LayoutBuilder(
-                                    builder: (context, constraints) {
-                                      int crossAxisCount = constraints.maxWidth > 900
-                                          ? 4
-                                          : constraints.maxWidth > 580
-                                              ? 3
-                                              : 2;
-                                      double childAspectRatio = constraints.maxWidth > 900
-                                          ? 0.88
-                                          : constraints.maxWidth > 580
-                                              ? 0.82
-                                              : 0.78;
-
-                                      if (isAllSelected) {
-                                        return Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            // Section 1: KOPI
-                                            if (coffeeProducts.isNotEmpty) ...[
-                                              Row(
-                                                children: const [
-                                                  Icon(Icons.local_cafe_rounded, color: AppColors.primary, size: 18),
-                                                  SizedBox(width: 8),
-                                                  Text(
-                                                    'Kopi Pilihan Barista',
-                                                    style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: AppColors.textMain, letterSpacing: -0.3),
-                                                  ),
-                                                ],
-                                              ),
-                                              const SizedBox(height: 2),
-                                              const Text(
-                                                'Aneka racikan kopi kaya rasa dengan biji kopi pilihan kualitas terbaik.',
-                                                style: TextStyle(fontSize: 11.5, color: AppColors.textGrey, letterSpacing: -0.1),
-                                              ),
-                                              const SizedBox(height: 12),
-                                              GridView.builder(
-                                                shrinkWrap: true,
-                                                physics: const NeverScrollableScrollPhysics(),
-                                                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                                                  crossAxisCount: crossAxisCount,
-                                                  childAspectRatio: childAspectRatio,
-                                                  mainAxisSpacing: 14,
-                                                  crossAxisSpacing: 14,
-                                                ),
-                                                itemCount: coffeeProducts.length,
-                                                itemBuilder: (context, index) {
-                                                  return ProductCard(product: coffeeProducts[index]);
-                                                },
-                                              ),
-                                              const SizedBox(height: 24),
-                                            ],
-
-                                            // Section 2: PASTRY
-                                            if (pastryProducts.isNotEmpty) ...[
-                                              Row(
-                                                children: const [
-                                                  Icon(Icons.bakery_dining_rounded, color: AppColors.primary, size: 20),
-                                                  SizedBox(width: 8),
-                                                  Text(
-                                                    'Pastry & Bakery Lezat',
-                                                    style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: AppColors.textMain, letterSpacing: -0.3),
-                                                  ),
-                                                ],
-                                              ),
-                                              const SizedBox(height: 2),
-                                              const Text(
-                                                'Teman sempurna yang paling pas dinikmati bersama secangkir kopi favorit Anda.',
-                                                style: TextStyle(fontSize: 11.5, color: AppColors.textGrey, letterSpacing: -0.1),
-                                              ),
-                                              const SizedBox(height: 12),
-                                              GridView.builder(
-                                                shrinkWrap: true,
-                                                physics: const NeverScrollableScrollPhysics(),
-                                                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                                                  crossAxisCount: crossAxisCount,
-                                                  childAspectRatio: childAspectRatio,
-                                                  mainAxisSpacing: 14,
-                                                  crossAxisSpacing: 14,
-                                                ),
-                                                itemCount: pastryProducts.length,
-                                                itemBuilder: (context, index) {
-                                                  return ProductCard(product: pastryProducts[index]);
-                                                },
-                                              ),
-                                            ],
-                                          ],
-                                        );
-                                      }
-
-                                      // Specific Category Filter Grid
-                                      return GridView.builder(
-                                        shrinkWrap: true,
-                                        physics: const NeverScrollableScrollPhysics(),
-                                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                                          crossAxisCount: crossAxisCount,
-                                          childAspectRatio: childAspectRatio,
-                                          mainAxisSpacing: 14,
-                                          crossAxisSpacing: 14,
-                                        ),
-                                        itemCount: _products.length,
-                                        itemBuilder: (context, index) {
-                                          return ProductCard(product: _products[index]);
-                                        },
-                                      );
-                                    },
+                          : _products.isEmpty
+                              ? const Padding(
+                                  padding: EdgeInsets.all(40),
+                                  child: Center(
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(Icons.search_off, size: 48, color: AppColors.textGrey),
+                                        SizedBox(height: 12),
+                                        Text('Produk tidak ditemukan', style: TextStyle(color: AppColors.textGrey)),
+                                      ],
+                                    ),
                                   ),
-                                );
-                              },
-                            ),
+                                )
+                              : Builder(
+                                  builder: (context) {
+                                    final isAllSelected = _selectedCategory == 'Favorit Semua Orang' || _selectedCategoryId == '1' || _selectedCategoryId == null;
+                                    final coffeeProducts = _products.where((p) {
+                                      final catId = p['categoryId']?.toString();
+                                      return catId != '6' && p['type'] != 'Fresh Baked';
+                                    }).toList();
+
+                                    final pastryProducts = _products.where((p) {
+                                      final catId = p['categoryId']?.toString();
+                                      return catId == '6' || p['type'] == 'Fresh Baked';
+                                    }).toList();
+
+                                    return Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                                      child: LayoutBuilder(
+                                        builder: (context, constraints) {
+                                          int crossAxisCount = constraints.maxWidth > 900
+                                              ? 4
+                                              : constraints.maxWidth > 580
+                                                  ? 3
+                                                  : 2;
+                                          double childAspectRatio = constraints.maxWidth > 900
+                                              ? 0.88
+                                              : constraints.maxWidth > 580
+                                                  ? 0.82
+                                                  : 0.78;
+
+                                          if (isAllSelected) {
+                                            return Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                // Section 1: KOPI
+                                                if (coffeeProducts.isNotEmpty) ...[
+                                                  Row(
+                                                    children: const [
+                                                      Icon(Icons.local_cafe_rounded, color: AppColors.primary, size: 18),
+                                                      SizedBox(width: 8),
+                                                      Text(
+                                                        'Kopi Pilihan Barista',
+                                                        style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: AppColors.textMain, letterSpacing: -0.3),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  const Text(
+                                                    'Aneka racikan kopi kaya rasa dengan biji kopi pilihan kualitas terbaik.',
+                                                    style: TextStyle(fontSize: 11.5, color: AppColors.textGrey, letterSpacing: -0.1),
+                                                  ),
+                                                  const SizedBox(height: 12),
+                                                  GridView.builder(
+                                                    shrinkWrap: true,
+                                                    physics: const NeverScrollableScrollPhysics(),
+                                                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                                      crossAxisCount: crossAxisCount,
+                                                      childAspectRatio: childAspectRatio,
+                                                      mainAxisSpacing: 14,
+                                                      crossAxisSpacing: 14,
+                                                    ),
+                                                    itemCount: coffeeProducts.length,
+                                                    itemBuilder: (context, index) {
+                                                      return ProductCard(product: coffeeProducts[index]);
+                                                    },
+                                                  ),
+                                                  const SizedBox(height: 24),
+                                                ],
+
+                                                // Section 2: PASTRY
+                                                if (pastryProducts.isNotEmpty) ...[
+                                                  Row(
+                                                    children: const [
+                                                      Icon(Icons.bakery_dining_rounded, color: AppColors.primary, size: 20),
+                                                      SizedBox(width: 8),
+                                                      Text(
+                                                        'Pastry & Bakery Lezat',
+                                                        style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: AppColors.textMain, letterSpacing: -0.3),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  const Text(
+                                                    'Teman sempurna yang paling pas dinikmati bersama secangkir kopi favorit Anda.',
+                                                    style: TextStyle(fontSize: 11.5, color: AppColors.textGrey, letterSpacing: -0.1),
+                                                  ),
+                                                  const SizedBox(height: 12),
+                                                  GridView.builder(
+                                                    shrinkWrap: true,
+                                                    physics: const NeverScrollableScrollPhysics(),
+                                                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                                      crossAxisCount: crossAxisCount,
+                                                      childAspectRatio: childAspectRatio,
+                                                      mainAxisSpacing: 14,
+                                                      crossAxisSpacing: 14,
+                                                    ),
+                                                    itemCount: pastryProducts.length,
+                                                    itemBuilder: (context, index) {
+                                                      return ProductCard(product: pastryProducts[index]);
+                                                    },
+                                                  ),
+                                                ],
+                                              ],
+                                            );
+                                          }
+
+                                          // Specific Category Filter Grid
+                                          return GridView.builder(
+                                            shrinkWrap: true,
+                                            physics: const NeverScrollableScrollPhysics(),
+                                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                              crossAxisCount: crossAxisCount,
+                                              childAspectRatio: childAspectRatio,
+                                              mainAxisSpacing: 14,
+                                              crossAxisSpacing: 14,
+                                            ),
+                                            itemCount: _products.length,
+                                            itemBuilder: (context, index) {
+                                              return ProductCard(product: _products[index]);
+                                            },
+                                          );
+                                        },
+                                      ),
+                                    );
+                                  },
+                                ),
+                    ),
+                  ),
                   const SizedBox(height: 24),
                 ],
               ),
