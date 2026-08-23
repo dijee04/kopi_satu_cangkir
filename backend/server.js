@@ -109,7 +109,7 @@ function seedData() {
         if (row.count === 0) {
             console.log("Seeding initial coffee products...");
 
-            const categories = ['All Coffee', 'Machiato', 'Latte', 'Americano', 'Non-Coffee'];
+            const categories = ['Favorit Semua Orang', 'Machiato', 'Latte', 'Americano', 'Non-Coffee', 'Pastry & Bakery'];
             categories.forEach(cat => {
                 db.run(`INSERT INTO categories (name) VALUES (?)`, [cat]);
             });
@@ -194,6 +194,46 @@ function seedData() {
                     image: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?q=80&w=1000&auto=format&fit=crop',
                     type: 'Ice Signature',
                     categoryId: 1
+                },
+                {
+                    name: 'French Butter Croissant',
+                    description: 'Pastry mentega renyah gurih luar, sangat lembut dan beraroma manis di dalam.',
+                    price: 22000,
+                    rating: 4.9,
+                    reviews: 150,
+                    image: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?q=80&w=1000&auto=format&fit=crop',
+                    type: 'Fresh Baked',
+                    categoryId: 6
+                },
+                {
+                    name: 'Classic Cheese Donut',
+                    description: 'Donut empuk klasik bertekstur lembut dengan taburan keju manis melimpah.',
+                    price: 18000,
+                    rating: 4.9,
+                    reviews: 210,
+                    image: 'https://images.unsplash.com/photo-1527515637462-cff94eecc1ac?q=80&w=1000&auto=format&fit=crop',
+                    type: 'Fresh Baked',
+                    categoryId: 6
+                },
+                {
+                    name: 'Almond Cinnamon Danish',
+                    description: 'Pastry khas Eropa tabur kayu manis harum dan kenari almond renyah garing.',
+                    price: 25000,
+                    rating: 4.8,
+                    reviews: 118,
+                    image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?q=80&w=1000&auto=format&fit=crop',
+                    type: 'Fresh Baked',
+                    categoryId: 6
+                },
+                {
+                    name: 'Double Choco Muffin',
+                    description: 'Muffin lezat cokelat Belgia kaya rasa dengan lelehan cokelat di setiap gigitan.',
+                    price: 20000,
+                    rating: 4.7,
+                    reviews: 95,
+                    image: 'https://images.unsplash.com/photo-1607958996333-41aef7caefaa?q=80&w=1000&auto=format&fit=crop',
+                    type: 'Fresh Baked',
+                    categoryId: 6
                 }
             ];
 
@@ -202,6 +242,27 @@ function seedData() {
                 insert.run(p.name, p.description, p.price, p.rating, p.reviews, p.image, p.type, p.categoryId);
             });
             insert.finalize();
+        } else {
+            // Update category 1 name to 'Favorit Semua Orang'
+            db.run("UPDATE categories SET name = 'Favorit Semua Orang' WHERE id = 1 OR name = 'All Coffee'");
+
+            // Ensure Pastry category exists even if products table was seeded earlier
+            db.get("SELECT count(*) as count FROM categories WHERE name = ?", ['Pastry & Bakery'], (e, r) => {
+                if (!e && r.count === 0) {
+                    db.run(`INSERT INTO categories (name) VALUES (?)`, ['Pastry & Bakery'], function() {
+                        const pastryCatId = this.lastID || 6;
+                        const pastryProducts = [
+                            { name: 'French Butter Croissant', description: 'Pastry mentega renyah gurih luar, sangat lembut dan beraroma manis di dalam.', price: 22000, rating: 4.9, reviews: 150, image: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?q=80&w=1000&auto=format&fit=crop', type: 'Fresh Baked', categoryId: pastryCatId },
+                            { name: 'Classic Cheese Donut', description: 'Donut empuk klasik bertekstur lembut dengan taburan keju manis melimpah.', price: 18000, rating: 4.9, reviews: 210, image: 'https://images.unsplash.com/photo-1527515637462-cff94eecc1ac?q=80&w=1000&auto=format&fit=crop', type: 'Fresh Baked', categoryId: pastryCatId },
+                            { name: 'Almond Cinnamon Danish', description: 'Pastry khas Eropa tabur kayu manis harum dan kenari almond renyah garing.', price: 25000, rating: 4.8, reviews: 118, image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?q=80&w=1000&auto=format&fit=crop', type: 'Fresh Baked', categoryId: pastryCatId },
+                            { name: 'Double Choco Muffin', description: 'Muffin lezat cokelat Belgia kaya rasa dengan lelehan cokelat di setiap gigitan.', price: 20000, rating: 4.7, reviews: 95, image: 'https://images.unsplash.com/photo-1607958996333-41aef7caefaa?q=80&w=1000&auto=format&fit=crop', type: 'Fresh Baked', categoryId: pastryCatId }
+                        ];
+                        const ins = db.prepare(`INSERT INTO products (name, description, price, rating, reviews, image, type, categoryId) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
+                        pastryProducts.forEach(p => ins.run(p.name, p.description, p.price, p.rating, p.reviews, p.image, p.type, p.categoryId));
+                        ins.finalize();
+                    });
+                }
+            });
         }
     });
 

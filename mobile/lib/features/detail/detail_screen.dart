@@ -7,8 +7,15 @@ import '../../core/constants.dart';
 
 class DetailScreen extends StatefulWidget {
   final Map<String, dynamic> product;
+  final int? editCartIndex;
+  final CartItem? initialCartItem;
 
-  const DetailScreen({super.key, required this.product});
+  const DetailScreen({
+    super.key,
+    required this.product,
+    this.editCartIndex,
+    this.initialCartItem,
+  });
 
   @override
   State<DetailScreen> createState() => _DetailScreenState();
@@ -19,9 +26,9 @@ class _DetailScreenState extends State<DetailScreen> {
   List<dynamic> _aiRecommendations = [];
   bool _isLoadingRecommendations = true;
 
-  String _selectedSize = 'M';
-  String _selectedSugar = '100%';
-  String _selectedIce = 'Normal Ice';
+  late String _selectedSize;
+  late String _selectedSugar;
+  late String _selectedIce;
 
   final List<String> _sizes = ['S', 'M', 'L'];
   final List<String> _sugarLevels = ['0%', '50%', '100%', '120%'];
@@ -35,6 +42,20 @@ class _DetailScreenState extends State<DetailScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialCartItem != null) {
+      _selectedSize = widget.initialCartItem!.size;
+      _selectedSugar = widget.initialCartItem!.sugarLevel;
+      _selectedIce = widget.initialCartItem!.iceLevel;
+      for (var addon in widget.initialCartItem!.addOns) {
+        if (_addOns.containsKey(addon)) {
+          _addOns[addon] = true;
+        }
+      }
+    } else {
+      _selectedSize = 'M';
+      _selectedSugar = '100%';
+      _selectedIce = 'Normal Ice';
+    }
     _fetchAIRecommendations();
   }
 
@@ -402,20 +423,32 @@ class _DetailScreenState extends State<DetailScreen> {
                         .toList();
 
                     final cart = Provider.of<CartProvider>(context, listen: false);
-                    cart.addToCart(CartItem(
+                    final newItem = CartItem(
                       product: widget.product,
                       size: _selectedSize,
                       sugarLevel: _selectedSugar,
                       iceLevel: _selectedIce,
                       addOns: selectedAddons,
-                    ));
-
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('${widget.product['name']} (Sugar: $_selectedSugar, Ice: $_selectedIce) ditambahkan ke keranjang!'),
-                        behavior: SnackBarBehavior.floating,
-                      ),
+                      quantity: widget.initialCartItem?.quantity ?? 1,
                     );
+
+                    if (widget.editCartIndex != null) {
+                      cart.updateCartItem(widget.editCartIndex!, newItem);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Kustomisasi ${widget.product['name']} berhasil diperbarui!'),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    } else {
+                      cart.addToCart(newItem);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('${widget.product['name']} (Sugar: $_selectedSugar, Ice: $_selectedIce) ditambahkan ke keranjang!'),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    }
                     Navigator.pop(context);
                   },
                   style: ElevatedButton.styleFrom(
@@ -424,7 +457,10 @@ class _DetailScreenState extends State<DetailScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
-                  child: const Text('Tambah ke Keranjang', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  child: Text(
+                    widget.editCartIndex != null ? 'Simpan Perubahan' : 'Tambah ke Keranjang',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
                 ),
               ),
             ],

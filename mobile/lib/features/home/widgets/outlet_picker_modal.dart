@@ -13,40 +13,55 @@ class OutletPickerModal extends StatelessWidget {
     final selected = outletProvider.selectedOutlet;
 
     return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.85,
+      ),
       padding: const EdgeInsets.all(24),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Pilih Outlet Kedai Kopi',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textMain),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[300],
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.pop(context),
-                )
-              ],
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Pilih outlet terdekat dari lokasi Anda untuk pesanan langsung / pick-up.',
-              style: TextStyle(color: AppColors.textGrey, fontSize: 13),
-            ),
-            const SizedBox(height: 16),
-            outletProvider.isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : Flexible(
-                    child: ListView.separated(
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Pilih Outlet Kedai Kopi',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textMain),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  )
+                ],
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Pilih outlet terdekat dari lokasi Anda untuk pesanan langsung / pick-up.',
+                style: TextStyle(color: AppColors.textGrey, fontSize: 13),
+              ),
+              const SizedBox(height: 16),
+              outletProvider.isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : ListView.separated(
                       shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
                       itemCount: outlets.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 12),
                       itemBuilder: (context, index) {
@@ -124,8 +139,8 @@ class OutletPickerModal extends StatelessWidget {
                         );
                       },
                     ),
-                  ),
-          ],
+            ],
+          ),
         ),
       ),
     );

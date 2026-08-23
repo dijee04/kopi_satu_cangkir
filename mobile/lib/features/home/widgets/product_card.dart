@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
-import '../../../core/cart_provider.dart';
 import '../../../core/constants.dart';
 import '../../detail/detail_screen.dart';
 
@@ -10,9 +8,16 @@ class ProductCard extends StatelessWidget {
 
   const ProductCard({super.key, required this.product});
 
+  num _parseNum(dynamic val) {
+    if (val == null) return 0;
+    if (val is num) return val;
+    return num.tryParse(val.toString()) ?? 0;
+  }
+
   @override
   Widget build(BuildContext context) {
     final currencyFormatter = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final num priceNum = _parseNum(product['price']);
 
     return GestureDetector(
       onTap: () {
@@ -24,11 +29,13 @@ class ProductCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFF0EBE6), width: 1),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 10,
+              color: Colors.black.withOpacity(0.035),
+              blurRadius: 12,
+              spreadRadius: 0,
               offset: const Offset(0, 4),
             ),
           ],
@@ -36,19 +43,19 @@ class ProductCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Image Stack
+            // Image Stack with compact gradient badge
             Stack(
               children: [
                 ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
                   child: AspectRatio(
-                    aspectRatio: 1.3,
+                    aspectRatio: 1.35,
                     child: Image.network(
                       product['image'] ?? 'https://via.placeholder.com/150',
                       fit: BoxFit.cover,
                       errorBuilder: (ctx, _, __) => Container(
-                        color: Colors.grey[200],
-                        child: const Icon(Icons.coffee, size: 40, color: Colors.grey),
+                        color: AppColors.primaryLight,
+                        child: const Icon(Icons.coffee, size: 32, color: AppColors.primary),
                       ),
                     ),
                   ),
@@ -57,16 +64,16 @@ class ProductCard extends StatelessWidget {
                   top: 8,
                   left: 8,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.5),
-                      borderRadius: BorderRadius.circular(8),
+                      color: Colors.black.withOpacity(0.55),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.star, color: AppColors.star, size: 12),
-                        const SizedBox(width: 4),
+                        const Icon(Icons.star_rounded, color: AppColors.star, size: 12),
+                        const SizedBox(width: 3),
                         Text(
                           '${product['rating'] ?? 4.8}',
                           style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
@@ -78,10 +85,10 @@ class ProductCard extends StatelessWidget {
               ],
             ),
 
-            // Content
+            // Content Section
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -91,14 +98,22 @@ class ProductCard extends StatelessWidget {
                       children: [
                         Text(
                           product['name'] ?? '',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppColors.textMain),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13.5,
+                            color: AppColors.textMain,
+                            letterSpacing: -0.3,
+                            height: 1.2,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
                         Text(
                           product['type'] ?? 'Coffee',
-                          style: const TextStyle(color: AppColors.textGrey, fontSize: 11),
+                          style: const TextStyle(color: AppColors.textGrey, fontSize: 10.5, letterSpacing: -0.1),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
@@ -108,36 +123,32 @@ class ProductCard extends StatelessWidget {
                       children: [
                         Flexible(
                           child: Text(
-                            currencyFormatter.format(product['price']),
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textMain),
+                            currencyFormatter.format(priceNum),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13.5,
+                              color: AppColors.primaryDark,
+                              letterSpacing: -0.2,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         Material(
                           color: AppColors.primary,
                           borderRadius: BorderRadius.circular(10),
+                          elevation: 1,
+                          shadowColor: AppColors.primary.withOpacity(0.3),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(10),
                             onTap: () {
-                              final cart = Provider.of<CartProvider>(context, listen: false);
-                              cart.addToCart(CartItem(
-                                product: product,
-                                size: 'M',
-                                addOns: [],
-                              ));
-                              ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('${product['name']} ditambahkan ke keranjang'),
-                                  duration: const Duration(seconds: 2),
-                                  behavior: SnackBarBehavior.floating,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                ),
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (_) => DetailScreen(product: product)),
                               );
                             },
                             child: const Padding(
                               padding: EdgeInsets.all(6),
-                              child: Icon(Icons.add, color: Colors.white, size: 18),
+                              child: Icon(Icons.add_rounded, color: Colors.white, size: 18),
                             ),
                           ),
                         ),

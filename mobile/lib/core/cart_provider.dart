@@ -72,6 +72,13 @@ class CartProvider extends ChangeNotifier {
     }
   }
 
+  void updateCartItem(int index, CartItem updatedItem) {
+    if (index >= 0 && index < _items.length) {
+      _items[index] = updatedItem;
+      notifyListeners();
+    }
+  }
+
   void incrementQty(int index) {
     if (index >= 0 && index < _items.length) {
       _items[index].quantity++;
