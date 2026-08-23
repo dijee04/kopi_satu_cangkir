@@ -48,6 +48,12 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     }
   }
 
+  num _parseNum(dynamic val) {
+    if (val == null) return 0;
+    if (val is num) return val;
+    return num.tryParse(val.toString()) ?? 0;
+  }
+
   @override
   Widget build(BuildContext context) {
     final currencyFormatter = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
@@ -225,7 +231,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                           children: [
                             const Text('Total Pembayaran', style: TextStyle(color: AppColors.textGrey, fontSize: 13)),
                             Text(
-                              currencyFormatter.format(_trackingData?['total'] ?? 0),
+                              currencyFormatter.format(_parseNum(_trackingData?['total'])),
                               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.primary),
                             ),
                           ],

@@ -17,6 +17,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
   List<dynamic> _orders = [];
   bool _isLoading = true;
 
+  num _parseNum(dynamic val) {
+    if (val == null) return 0;
+    if (val is num) return val;
+    return num.tryParse(val.toString()) ?? 0;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -76,12 +82,19 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       final order = _orders[index];
                       List<dynamic> items = [];
                       try {
-                        items = json.decode(order['items']);
+                        if (order['items'] is String) {
+                          items = json.decode(order['items']);
+                        } else if (order['items'] is List) {
+                          items = order['items'];
+                        }
                       } catch (_) {}
 
-                      final String dateStr = order['createdAt'] != null
-                          ? DateFormat('dd MMM yyyy, HH:mm').format(DateTime.parse(order['createdAt']))
-                          : 'Baru saja';
+                      String dateStr = 'Baru saja';
+                      if (order['createdAt'] != null) {
+                        try {
+                          dateStr = DateFormat('dd MMM yyyy, HH:mm').format(DateTime.parse(order['createdAt'].toString()));
+                        } catch (_) {}
+                      }
 
                       return Container(
                         padding: const EdgeInsets.all(16),
@@ -126,7 +139,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(
-                                    order['status'] ?? 'Pending',
+                                    order['status']?.toString() ?? 'Pending',
                                     style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 12),
                                   ),
                                 ),
@@ -146,12 +159,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                     children: [
                                       Expanded(
                                         child: Text(
-                                          '${it['qty']}x ${it['name']}',
+                                          '${it['qty'] ?? 1}x ${it['name'] ?? ''}',
                                           style: const TextStyle(fontWeight: FontWeight.w500),
                                         ),
                                       ),
                                       Text(
-                                        currencyFormatter.format(it['price']),
+                                        currencyFormatter.format(_parseNum(it['price'])),
                                         style: const TextStyle(fontWeight: FontWeight.w500),
                                       ),
                                     ],
@@ -165,7 +178,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                               children: [
                                 const Text('Total Pembayaran', style: TextStyle(fontWeight: FontWeight.bold)),
                                 Text(
-                                  currencyFormatter.format(order['total']),
+                                  currencyFormatter.format(_parseNum(order['total'])),
                                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.primary),
                                 ),
                               ],
@@ -177,10 +190,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
                               width: double.infinity,
                               child: OutlinedButton.icon(
                                 onPressed: () {
+                                  final orderId = _parseNum(order['id']).toInt();
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (_) => OrderTrackingScreen(orderId: order['id']),
+                                      builder: (_) => OrderTrackingScreen(orderId: orderId),
                                     ),
                                   );
                                 },
