@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'constants.dart';
 
@@ -12,7 +13,7 @@ class ApiService {
       }
       return [];
     } catch (e) {
-      print('Error fetching outlets: $e');
+      debugPrint('Error fetching outlets: $e');
       return [];
     }
   }
@@ -26,7 +27,7 @@ class ApiService {
       }
       return [];
     } catch (e) {
-      print('Error fetching AI recommendations: $e');
+      debugPrint('Error fetching AI recommendations: $e');
       return [];
     }
   }
@@ -40,7 +41,7 @@ class ApiService {
       }
       return null;
     } catch (e) {
-      print('Error fetching order status: $e');
+      debugPrint('Error fetching order status: $e');
       return null;
     }
   }
@@ -105,7 +106,7 @@ class ApiService {
       }
       return [];
     } catch (e) {
-      print('Error fetching categories: $e');
+      debugPrint('Error fetching categories: $e');
       return [];
     }
   }
@@ -132,7 +133,7 @@ class ApiService {
       }
       return [];
     } catch (e) {
-      print('Error fetching products: $e');
+      debugPrint('Error fetching products: $e');
       return [];
     }
   }
@@ -181,7 +182,7 @@ class ApiService {
       }
       return {'success': false, 'message': 'Gagal memproses pesanan.'};
     } catch (e) {
-      print('Error placing order: $e');
+      debugPrint('Error placing order: $e');
       return {'success': false, 'message': 'Gagal terhubung ke server.'};
     }
   }
@@ -199,7 +200,7 @@ class ApiService {
       }
       return [];
     } catch (e) {
-      print('Error fetching orders: $e');
+      debugPrint('Error fetching orders: $e');
       return [];
     }
   }
