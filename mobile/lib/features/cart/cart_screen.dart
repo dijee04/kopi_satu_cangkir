@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/address_provider.dart';
 import '../../core/api_service.dart';
 import '../../core/auth_provider.dart';
 import '../../core/cart_provider.dart';
 import '../../core/outlet_provider.dart';
 import '../../core/constants.dart';
+import '../address/address_management_screen.dart';
 import '../detail/detail_screen.dart';
 import '../home/widgets/outlet_picker_modal.dart';
 import '../orders/order_tracking_screen.dart';
@@ -307,6 +309,89 @@ class _CartScreenState extends State<CartScreen> {
                     ],
                   ),
                 ),
+
+                // Delivery Address Card (Shown when Take Away / Delivery is active)
+                if (!_isDineIn) ...[
+                  Consumer<AddressProvider>(
+                    builder: (context, addrProvider, _) {
+                      final selectedAddr = addrProvider.selectedAddress;
+                      return Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryLight.withOpacity(0.6),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.primary.withOpacity(0.3)),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: const BoxDecoration(
+                                color: AppColors.primary,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.location_on_rounded, color: Colors.white, size: 20),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      const Text('Alamat Pengiriman', style: TextStyle(color: AppColors.textGrey, fontSize: 11)),
+                                      if (selectedAddr != null) ...[
+                                        const SizedBox(width: 6),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.primary,
+                                            borderRadius: BorderRadius.circular(6),
+                                          ),
+                                          child: Text(
+                                            selectedAddr.label,
+                                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 9, color: Colors.white),
+                                          ),
+                                        )
+                                      ]
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    selectedAddr != null
+                                        ? '${selectedAddr.recipientName} (${selectedAddr.phone})\n${selectedAddr.fullAddress}, ${selectedAddr.cityDistrict}'
+                                        : 'Belum ada alamat dipilih. Klik atur alamat.',
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.textMain, height: 1.3),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            TextButton.icon(
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const AddressManagementScreen(isSelectionMode: true),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.edit_location_alt_rounded, size: 16, color: AppColors.primary),
+                              label: const Text('Atur', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 12)),
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ],
                 const SizedBox(height: 10),
 
                 // Items List

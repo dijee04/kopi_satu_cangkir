@@ -72,6 +72,22 @@ function initDb() {
             FOREIGN KEY (categoryId) REFERENCES categories (id)
         )`);
 
+        // Addresses Table
+        db.run(`CREATE TABLE IF NOT EXISTS addresses (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            userId INTEGER,
+            label TEXT DEFAULT 'Rumah',
+            recipientName TEXT NOT NULL,
+            phone TEXT NOT NULL,
+            fullAddress TEXT NOT NULL,
+            benchmarkNote TEXT,
+            cityDistrict TEXT NOT NULL,
+            postalCode TEXT,
+            isPrimary INTEGER DEFAULT 0,
+            createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (userId) REFERENCES users (id)
+        )`);
+
         // Orders Table
         db.run(`CREATE TABLE IF NOT EXISTS orders (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -292,6 +308,17 @@ function seedData() {
             );
         }
     });
+
+    // Seed Demo Addresses
+    db.get("SELECT count(*) as count FROM addresses", (err, row) => {
+        if (!err && row.count === 0) {
+            console.log("Seeding demo addresses...");
+            const insertAddr = db.prepare(`INSERT INTO addresses (userId, label, recipientName, phone, fullAddress, benchmarkNote, cityDistrict, postalCode, isPrimary) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+            insertAddr.run(1, 'Rumah', 'Pelanggan Setia', '0812-9876-5432', 'Jl. Sudirman No. 123, RT 02/RW 05', 'Pagar Hitam, Samping Alfamart', 'Jakarta Pusat, Tanah Abang', '10210', 1);
+            insertAddr.run(1, 'Kantor', 'Pelanggan Setia (Kantor)', '0812-9876-5432', 'Menara BCA Lt. 25, Jl. M.H. Thamrin No. 1', 'Lobi Utama, Masuk via Lift Utara', 'Jakarta Pusat, Menteng', '10310', 0);
+            insertAddr.finalize();
+        }
+    });
 }
 
 // API Endpoints
@@ -354,6 +381,71 @@ app.get('/api/orders/:id/status', (req, res) => {
         const now = new Date().getTime();
         const elapsedSec = Math.floor((now - createdAt) / 1000);
 
+        const isTakeAway = (order.orderType === 'Take Away' || order.orderType === 'Pengiriman Online');
+
+        if (isTakeAway) {
+            let step = 1;
+            let stepName = 'Pesanan Diterima';
+            let stepDesc = 'Barista menerima rincian pesanan dan menyiapkan bahan espresso.';
+            let estimatedMinutes = 20;
+            let progress = 0.15;
+
+            if (elapsedSec > 15 && elapsedSec <= 35) {
+                step = 2;
+                stepName = 'Sedang Diseduh Barista';
+                stepDesc = 'Minuman & pastry pesanan Anda sedang disiapkan secara higienis.';
+                estimatedMinutes = 15;
+                progress = 0.35;
+            } else if (elapsedSec > 35 && elapsedSec <= 60) {
+                step = 3;
+                stepName = 'Driver Mengambil Pesanan';
+                stepDesc = 'Kurir Kopi Satu Cangkir telah tiba di outlet & mengambil pesanan.';
+                estimatedMinutes = 10;
+                progress = 0.60;
+            } else if (elapsedSec > 60 && elapsedSec <= 90) {
+                step = 4;
+                stepName = 'Kurir Dalam Perjalanan';
+                stepDesc = 'Kurir sedang membawa kopi hangat Anda langsung ke lokasi tujuan.';
+                estimatedMinutes = 4;
+                progress = 0.85;
+            } else if (elapsedSec > 90) {
+                step = 5;
+                stepName = 'Pesanan Tiba & Diterima';
+                stepDesc = 'Pesanan telah sampai di lokasi Anda. Selamat menikmati!';
+                estimatedMinutes = 0;
+                progress = 1.0;
+            }
+
+            return res.json({
+                data: {
+                    orderId: order.id,
+                    orderType: order.orderType,
+                    isDelivery: true,
+                    currentStep: step,
+                    totalSteps: 5,
+                    stepName: stepName,
+                    stepDesc: stepDesc,
+                    estimatedMinutes: estimatedMinutes,
+                    progress: progress,
+                    paymentMethod: order.paymentMethod,
+                    total: order.total,
+                    baristaName: 'Barista Budi & Team',
+                    outletName: 'Outlet Bendungan Hilir',
+                    courierInfo: {
+                        name: 'Budi Santoso',
+                        role: 'Kurir Spesialis Kopi',
+                        phone: '0812-3456-7890',
+                        vehicle: 'Honda Vario 160 Hitam',
+                        plateNumber: 'B 4891 SAK',
+                        rating: 4.9,
+                        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=300&auto=format&fit=crop'
+                    },
+                    createdAt: order.createdAt
+                }
+            });
+        }
+
+        // Standard Dine In logic
         let step = 1;
         let stepName = 'Pesanan Diterima';
         let stepDesc = 'Barista telah menerima pesanan Anda dan menyiapkan cangkir.';
@@ -374,17 +466,107 @@ app.get('/api/orders/:id/status', (req, res) => {
         res.json({
             data: {
                 orderId: order.id,
+                orderType: order.orderType,
+                isDelivery: false,
                 currentStep: step,
+                totalSteps: 3,
                 stepName: stepName,
                 stepDesc: stepDesc,
                 estimatedMinutes: estimatedMinutes,
-                orderType: order.orderType,
                 paymentMethod: order.paymentMethod,
                 total: order.total,
                 baristaName: 'Barista Budi & Team',
                 outletName: 'Outlet Bendungan Hilir',
                 createdAt: order.createdAt
             }
+        });
+    });
+});
+
+// ADDRESS ENDPOINTS
+
+// GET Addresses by UserId
+app.get('/api/addresses/:userId', (req, res) => {
+    const { userId } = req.params;
+    db.all("SELECT * FROM addresses WHERE userId = ? ORDER BY isPrimary DESC, id DESC", [userId], (err, rows) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json({ data: rows });
+    });
+});
+
+// POST New Address
+app.post('/api/addresses', (req, res) => {
+    const { userId, label, recipientName, phone, fullAddress, benchmarkNote, cityDistrict, postalCode, isPrimary } = req.body;
+
+    if (!recipientName || !phone || !fullAddress || !cityDistrict) {
+        return res.status(400).json({ error: "Nama penerima, no. telp, alamat lengkap, dan kota wajib diisi." });
+    }
+
+    const uid = userId ? parseInt(userId) : 1;
+    const primary = isPrimary ? 1 : 0;
+
+    if (primary === 1) {
+        db.run("UPDATE addresses SET isPrimary = 0 WHERE userId = ?", [uid]);
+    }
+
+    db.run(
+        `INSERT INTO addresses (userId, label, recipientName, phone, fullAddress, benchmarkNote, cityDistrict, postalCode, isPrimary) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [uid, label || 'Rumah', recipientName, phone, fullAddress, benchmarkNote || '', cityDistrict, postalCode || '', primary],
+        function (err) {
+            if (err) return res.status(500).json({ error: err.message });
+            db.get("SELECT * FROM addresses WHERE id = ?", [this.lastID], (e, row) => {
+                if (e) return res.status(500).json({ error: e.message });
+                res.json({ message: "Alamat berhasil ditambahkan", data: row });
+            });
+        }
+    );
+});
+
+// PUT Update Address
+app.put('/api/addresses/:id', (req, res) => {
+    const { id } = req.params;
+    const { userId, label, recipientName, phone, fullAddress, benchmarkNote, cityDistrict, postalCode, isPrimary } = req.body;
+
+    const uid = userId ? parseInt(userId) : 1;
+    const primary = isPrimary ? 1 : 0;
+
+    if (primary === 1) {
+        db.run("UPDATE addresses SET isPrimary = 0 WHERE userId = ?", [uid]);
+    }
+
+    db.run(
+        `UPDATE addresses SET label = ?, recipientName = ?, phone = ?, fullAddress = ?, benchmarkNote = ?, cityDistrict = ?, postalCode = ?, isPrimary = ? WHERE id = ?`,
+        [label || 'Rumah', recipientName, phone, fullAddress, benchmarkNote || '', cityDistrict, postalCode || '', primary, id],
+        function (err) {
+            if (err) return res.status(500).json({ error: err.message });
+            db.get("SELECT * FROM addresses WHERE id = ?", [id], (e, row) => {
+                if (e) return res.status(500).json({ error: e.message });
+                res.json({ message: "Alamat berhasil diperbarui", data: row });
+            });
+        }
+    );
+});
+
+// DELETE Address
+app.delete('/api/addresses/:id', (req, res) => {
+    const { id } = req.params;
+    db.run("DELETE FROM addresses WHERE id = ?", [id], function (err) {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json({ message: "Alamat berhasil dihapus", id: parseInt(id) });
+    });
+});
+
+// PUT Set Primary Address
+app.put('/api/addresses/:id/primary', (req, res) => {
+    const { id } = req.params;
+    const { userId } = req.body;
+    const uid = userId ? parseInt(userId) : 1;
+
+    db.run("UPDATE addresses SET isPrimary = 0 WHERE userId = ?", [uid], (err) => {
+        if (err) return res.status(500).json({ error: err.message });
+        db.run("UPDATE addresses SET isPrimary = 1 WHERE id = ?", [id], (err2) => {
+            if (err2) return res.status(500).json({ error: err2.message });
+            res.json({ message: "Alamat utama berhasil diubah", primaryId: parseInt(id) });
         });
     });
 });

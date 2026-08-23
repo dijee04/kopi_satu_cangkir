@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/auth_provider.dart';
 import '../../core/constants.dart';
+import '../address/address_management_screen.dart';
 import '../auth/login_screen.dart';
 import '../orders/orders_screen.dart';
 
@@ -124,6 +125,16 @@ class ProfileScreen extends StatelessWidget {
                   // Menu Options
                   const Text('Akun & Pengaturan', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                   const SizedBox(height: 12),
+                  ListTile(
+                    leading: const Icon(Icons.location_on_outlined, color: AppColors.primary),
+                    title: const Text('Alamat Pengiriman Saya'),
+                    subtitle: const Text('Kelola alamat rumah, kantor, atau apartemen'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const AddressManagementScreen()));
+                    },
+                  ),
+                  const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.receipt_long, color: AppColors.primary),
                     title: const Text('Riwayat Transaksi'),

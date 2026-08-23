@@ -206,4 +206,74 @@ class ApiService {
       return [];
     }
   }
+
+  // ADDRESS API
+  Future<List<dynamic>> getAddresses(int userId) async {
+    try {
+      final response = await http.get(Uri.parse('$kBaseUrl/addresses/$userId'));
+      if (response.statusCode == 200) {
+        return json.decode(response.body)['data'] ?? [];
+      }
+      return [];
+    } catch (e) {
+      debugPrint('Error fetching addresses: $e');
+      return [];
+    }
+  }
+
+  Future<Map<String, dynamic>> addAddress(Map<String, dynamic> addressData) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$kBaseUrl/addresses'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode(addressData),
+      );
+      final data = json.decode(response.body);
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': data['data'], 'message': data['message']};
+      }
+      return {'success': false, 'message': data['error'] ?? 'Gagal menambah alamat.'};
+    } catch (e) {
+      return {'success': false, 'message': 'Gagal terhubung ke server: $e'};
+    }
+  }
+
+  Future<Map<String, dynamic>> updateAddress(int id, Map<String, dynamic> addressData) async {
+    try {
+      final response = await http.put(
+        Uri.parse('$kBaseUrl/addresses/$id'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode(addressData),
+      );
+      final data = json.decode(response.body);
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': data['data'], 'message': data['message']};
+      }
+      return {'success': false, 'message': data['error'] ?? 'Gagal memperbarui alamat.'};
+    } catch (e) {
+      return {'success': false, 'message': 'Gagal terhubung ke server: $e'};
+    }
+  }
+
+  Future<bool> deleteAddress(int id) async {
+    try {
+      final response = await http.delete(Uri.parse('$kBaseUrl/addresses/$id'));
+      return response.statusCode == 200;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  Future<bool> setPrimaryAddress(int id, int userId) async {
+    try {
+      final response = await http.put(
+        Uri.parse('$kBaseUrl/addresses/$id/primary'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({'userId': userId}),
+      );
+      return response.statusCode == 200;
+    } catch (e) {
+      return false;
+    }
+  }
 }
