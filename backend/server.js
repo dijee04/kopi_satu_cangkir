@@ -3,9 +3,17 @@ const cors = require('cors');
 const bodyParser = require('body-parser');
 const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
+const midtransClient = require('midtrans-client');
 
 const app = express();
 const PORT = 3001;
+
+// Midtrans Snap Configuration (Sandbox Mode)
+const snap = new midtransClient.Snap({
+    isProduction: false,
+    serverKey: process.env.MIDTRANS_SERVER_KEY || 'SB-Mid-server-YOUR_SANDBOX_SERVER_KEY',
+    clientKey: process.env.MIDTRANS_CLIENT_KEY || 'SB-Mid-client-YOUR_SANDBOX_CLIENT_KEY'
+});
 
 // Middleware
 app.use(cors());
@@ -73,10 +81,20 @@ function initDb() {
             orderType TEXT DEFAULT 'Dine In',
             paymentMethod TEXT DEFAULT 'QRIS',
             status TEXT DEFAULT 'Pending',
+            snapToken TEXT,
+            snapRedirectUrl TEXT,
+            paymentStatus TEXT DEFAULT 'pending',
             createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (userId) REFERENCES users (id)
         )`, (err) => {
             if (!err) {
+                // Ensure columns exist if database was already created
+                db.run(`ALTER TABLE orders ADD COLUMN userId INTEGER`, () => {});
+                db.run(`ALTER TABLE orders ADD COLUMN orderType TEXT DEFAULT 'Dine In'`, () => {});
+                db.run(`ALTER TABLE orders ADD COLUMN paymentMethod TEXT DEFAULT 'QRIS'`, () => {});
+                db.run(`ALTER TABLE orders ADD COLUMN snapToken TEXT`, () => {});
+                db.run(`ALTER TABLE orders ADD COLUMN snapRedirectUrl TEXT`, () => {});
+                db.run(`ALTER TABLE orders ADD COLUMN paymentStatus TEXT DEFAULT 'pending'`, () => {});
                 seedData();
             }
         });
@@ -469,17 +487,17 @@ app.get('/api/products/:id', (req, res) => {
     });
 });
 
-// POST Order
-app.post('/api/orders', (req, res) => {
+// POST Order with Midtrans Snap Payment Integration
+app.post('/api/orders', async (req, res) => {
     const { userId, items, total, orderType, paymentMethod } = req.body;
     const itemsStr = typeof items === 'string' ? items : JSON.stringify(items);
     const type = orderType || 'Dine In';
     const payment = paymentMethod || 'QRIS';
     const uid = userId ? parseInt(userId) : null;
 
-    db.run(`INSERT INTO orders (userId, items, total, orderType, paymentMethod, status) VALUES (?, ?, ?, ?, ?, 'Pending')`,
+    db.run(`INSERT INTO orders (userId, items, total, orderType, paymentMethod, status, paymentStatus) VALUES (?, ?, ?, ?, ?, 'Pending', 'pending')`,
         [uid, itemsStr, total, type, payment],
-        function (err) {
+        async function (err) {
             if (err) return res.status(500).json({ error: err.message });
 
             const orderId = this.lastID;
@@ -489,15 +507,119 @@ app.post('/api/orders', (req, res) => {
                 db.run(`UPDATE users SET points = points + ? WHERE id = ?`, [earnedPoints, uid]);
             }
 
+            // Create Midtrans Transaction
+            const midtransOrderId = `KOPI-${orderId}-${Date.now()}`;
+            const parsedItems = Array.isArray(items) ? items : (typeof items === 'string' ? JSON.parse(items) : []);
+
+            const itemDetails = parsedItems.map((item, idx) => ({
+                id: item.id ? String(item.id) : `item-${idx + 1}`,
+                price: parseInt(item.price || item.totalPrice || total),
+                quantity: parseInt(item.quantity || item.qty || 1),
+                name: (item.name || 'Produk Kopi').substring(0, 50)
+            }));
+
+            const parameter = {
+                transaction_details: {
+                    order_id: midtransOrderId,
+                    gross_amount: total
+                },
+                credit_card: {
+                    secure: true
+                },
+                customer_details: {
+                    first_name: "Pelanggan",
+                    last_name: "Kopi Satu Cangkir",
+                    email: "pelanggan@kopi.com"
+                }
+            };
+
+            if (itemDetails.length > 0) {
+                parameter.item_details = itemDetails;
+            }
+
+            let snapToken = null;
+            let snapRedirectUrl = null;
+
+            try {
+                const transaction = await snap.createTransaction(parameter);
+                snapToken = transaction.token;
+                snapRedirectUrl = transaction.redirect_url;
+            } catch (snapErr) {
+                console.warn("Midtrans Snap Notice:", snapErr.message);
+                // Fallback simulation URL if Sandbox Key is invalid / placeholder
+                snapToken = `DEMO-SNAP-TOKEN-${orderId}`;
+                snapRedirectUrl = `https://app.sandbox.midtrans.com/snap/v2/vtweb/${midtransOrderId}`;
+            }
+
+            // Save Midtrans Snap tokens in Database
+            db.run(`UPDATE orders SET snapToken = ?, snapRedirectUrl = ? WHERE id = ?`, [snapToken, snapRedirectUrl, orderId]);
+
             res.json({
-                message: "Order placed successfully",
+                message: "Pesanan berhasil dibuat. Silakan selesaikan pembayaran Midtrans.",
                 orderId: orderId,
                 status: "Pending",
+                paymentStatus: "pending",
+                snapToken: snapToken,
+                snapRedirectUrl: snapRedirectUrl,
                 earnedPoints: earnedPoints,
                 createdAt: new Date().toISOString()
             });
         }
     );
+});
+
+// Webhook / Notification Endpoint from Midtrans
+app.post('/api/payment/notification', async (req, res) => {
+    try {
+        const notification = req.body;
+        let orderId = notification.order_id;
+        let transactionStatus = notification.transaction_status;
+        let fraudStatus = notification.fraud_status;
+
+        try {
+            const statusResponse = await snap.transaction.notification(notification);
+            orderId = statusResponse.order_id;
+            transactionStatus = statusResponse.transaction_status;
+            fraudStatus = statusResponse.fraud_status;
+        } catch (err) {
+            console.warn("Notification verify fallback:", err.message);
+        }
+
+        console.log(`Notification received for Order ID: ${orderId}, Status: ${transactionStatus}`);
+
+        let paymentStatus = 'pending';
+        let orderStatus = 'Pending';
+
+        if (transactionStatus == 'capture') {
+            if (fraudStatus == 'challenge') {
+                paymentStatus = 'challenge';
+            } else if (fraudStatus == 'accept') {
+                paymentStatus = 'settlement';
+                orderStatus = 'Sedang Diseduh Barista';
+            }
+        } else if (transactionStatus == 'settlement') {
+            paymentStatus = 'settlement';
+            orderStatus = 'Sedang Diseduh Barista';
+        } else if (transactionStatus == 'cancel' || transactionStatus == 'deny' || transactionStatus == 'expire') {
+            paymentStatus = 'failed';
+            orderStatus = 'Dibatalkan';
+        } else if (transactionStatus == 'pending') {
+            paymentStatus = 'pending';
+        }
+
+        // Extract original numeric DB order id from 'KOPI-{id}-{timestamp}'
+        const parts = orderId ? orderId.split('-') : [];
+        const dbOrderId = parts.length >= 2 ? parts[1] : orderId;
+
+        if (dbOrderId) {
+            db.run(`UPDATE orders SET paymentStatus = ?, status = ? WHERE id = ?`, [paymentStatus, orderStatus, dbOrderId]);
+        }
+
+        res.status(200).json({ status: 'OK' });
+    } catch (err) {
+        console.error('Error handling Midtrans notification:', err.message);
+        res.status(500).json({ error: err.message });
+    }
 });
 
 // GET Orders

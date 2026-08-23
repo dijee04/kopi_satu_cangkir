@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/api_service.dart';
 import '../../core/auth_provider.dart';
 import '../../core/cart_provider.dart';
@@ -616,22 +617,64 @@ class _CartScreenState extends State<CartScreen> {
 
                                   if (result['success'] == true) {
                                     final int orderId = result['orderId'] ?? 0;
+                                    final String? snapRedirectUrl = result['snapRedirectUrl'];
                                     cartProvider.clearCart();
                                     authProvider.refreshProfile();
+
+                                    // Open Midtrans Snap payment URL if available
+                                    if (snapRedirectUrl != null && snapRedirectUrl.isNotEmpty) {
+                                      try {
+                                        final uri = Uri.parse(snapRedirectUrl);
+                                        if (await canLaunchUrl(uri)) {
+                                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                        }
+                                      } catch (e) {
+                                        debugPrint('Error launching Midtrans URL: $e');
+                                      }
+                                    }
 
                                     if (mounted) {
                                       showDialog(
                                         context: context,
                                         builder: (_) => AlertDialog(
                                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                                          title: const Text('Pesanan Berhasil!'),
-                                          content: Text(
-                                            authProvider.isLoggedIn
-                                                ? 'Pesanan #${orderId} telah diterima! Anda mendapatkan +${(grandTotal / 10000).floor()} Poin Cangkir.'
-                                                : 'Pesanan #${orderId} telah diterima dan sedang diproses oleh Barista.',
+                                          title: const Row(
+                                            children: [
+                                              Icon(Icons.payment_rounded, color: AppColors.primary),
+                                              SizedBox(width: 8),
+                                              Text('Pembayaran Midtrans', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                                            ],
+                                          ),
+                                          content: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                authProvider.isLoggedIn
+                                                    ? 'Pesanan #${orderId} telah dibuat! Anda mendapatkan +${(grandTotal / 10000).floor()} Poin Cangkir.'
+                                                    : 'Pesanan #${orderId} telah dibuat.',
+                                                style: const TextStyle(fontSize: 14),
+                                              ),
+                                              const SizedBox(height: 10),
+                                              const Text(
+                                                'Silakan selesaikan pembayaran melalui portal Midtrans (QRIS / E-Wallet / Virtual Account).',
+                                                style: TextStyle(fontSize: 12, color: AppColors.textGrey),
+                                              ),
+                                            ],
                                           ),
                                           actions: [
-                                            TextButton(
+                                            if (snapRedirectUrl != null && snapRedirectUrl.isNotEmpty)
+                                              OutlinedButton.icon(
+                                                onPressed: () async {
+                                                  final uri = Uri.parse(snapRedirectUrl);
+                                                  if (await canLaunchUrl(uri)) {
+                                                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                                  }
+                                                },
+                                                icon: const Icon(Icons.open_in_new_rounded, size: 16, color: AppColors.primary),
+                                                label: const Text('Buka Midtrans', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary)),
+                                              ),
+                                            ElevatedButton(
                                               onPressed: () {
                                                 nav.pop();
                                                 if (orderId > 0) {
@@ -643,7 +686,11 @@ class _CartScreenState extends State<CartScreen> {
                                                   );
                                                 }
                                               },
-                                              child: const Text('Lacak Pesanan Live', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary)),
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: AppColors.primary,
+                                                foregroundColor: Colors.white,
+                                              ),
+                                              child: const Text('Lacak Pesanan', style: TextStyle(fontWeight: FontWeight.bold)),
                                             )
                                           ],
                                         ),

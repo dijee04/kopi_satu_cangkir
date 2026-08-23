@@ -165,7 +165,7 @@ class ApiService {
         headers: {'Content-Type': 'application/json'},
         body: json.encode({
           'userId': userId,
-          'items': json.encode(items),
+          'items': items,
           'total': total,
           'orderType': orderType,
           'paymentMethod': paymentMethod,
@@ -178,9 +178,11 @@ class ApiService {
           'success': true,
           'orderId': data['orderId'],
           'message': data['message'],
+          'snapToken': data['snapToken'],
+          'snapRedirectUrl': data['snapRedirectUrl'],
         };
       }
-      return {'success': false, 'message': 'Gagal memproses pesanan.'};
+      return {'success': false, 'message': data['error'] ?? 'Gagal memproses pesanan.'};
     } catch (e) {
       debugPrint('Error placing order: $e');
       return {'success': false, 'message': 'Gagal terhubung ke server.'};
